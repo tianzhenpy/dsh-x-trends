@@ -2,7 +2,7 @@
  * dsh-x-trends (Host) — 每天抓取 getdaytrends 的 X 全球热榜，翻译成中文并用 AI 总结，
  * 写出 Markdown，并通过 HTTP 路由给 Web 面板提供数据。
  */
-import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
@@ -92,6 +92,8 @@ const DEFAULTS = {
   schedule: { enabled: true, time: '08:30', timezone: 'Asia/Shanghai' },
   model: { provider: '', model: '' },
   output: { dir: '' },
+  // 每次成功抓取后延迟几秒清除旧数据（只保留最新一轮），面板无感。
+  cleanup: { enabled: true, delayMs: 6000, logs: true, logKeepLines: 200 },
 }
 
 function storeDir() {
@@ -105,6 +107,49 @@ function debugLog(line) {
   void mkdir(storeDir(), { recursive: true })
     .then(() => appendFile(file, text, 'utf8'))
     .catch(() => {})
+}
+
+/**
+ * 清除旧数据：删除目录里除 keepPath 外的所有 x-trends-*.md 存档，
+ * 并按需把 debug.log 截断到最近 logKeepLines 行。best-effort，单文件失败不影响其它。
+ * 只删旧存档，绝不碰 state.json 与当前 keepPath，保证面板无感。
+ */
+export async function purgeOldData(dir, keepPath, opts = {}) {
+  const { logs = true, logKeepLines = 200 } = opts
+  const removed = []
+  let logTrimmed = false
+  const keep = keepPath ? path.resolve(keepPath) : ''
+  let entries = []
+  try {
+    entries = await readdir(dir)
+  } catch {
+    return { removed, logTrimmed }
+  }
+  for (const name of entries) {
+    if (!/^x-trends-.+\.md$/i.test(name)) continue
+    const full = path.join(dir, name)
+    if (keep && path.resolve(full) === keep) continue
+    try {
+      await unlink(full)
+      removed.push(name)
+    } catch {
+      /* 忽略单个文件删除失败 */
+    }
+  }
+  if (logs) {
+    const logFile = path.join(dir, 'debug.log')
+    try {
+      const text = await readFile(logFile, 'utf8')
+      const lines = text.split('\n')
+      if (lines.length > logKeepLines) {
+        await writeFile(logFile, lines.slice(-logKeepLines).join('\n'), 'utf8')
+        logTrimmed = true
+      }
+    } catch {
+      /* 没有日志或读取失败则跳过 */
+    }
+  }
+  return { removed, logTrimmed }
 }
 
 function withTimeout(promise, ms, label) {
@@ -422,6 +467,7 @@ export function apply(ctx, config = {}) {
     model: { ...DEFAULTS.model, ...(config.model || {}) },
     schedule: { ...DEFAULTS.schedule, ...(config.schedule || {}) },
     output: { ...DEFAULTS.output, ...(config.output || {}) },
+    cleanup: { ...DEFAULTS.cleanup, ...(config.cleanup || {}) },
   }
 
   /** @type {null | Record<string, unknown>} */
@@ -430,6 +476,7 @@ export function apply(ctx, config = {}) {
   let lastError = ''
   let lastRunAt = 0
   let lastTimerKey = ''
+  let cleanupTimer = null
 
   const dir = storeDir()
   const stateFile = path.join(dir, 'state.json')
@@ -458,6 +505,7 @@ export function apply(ctx, config = {}) {
   async function run(reason = 'manual') {
     if (running) return { started: false, running: true }
     running = true
+    if (cleanupTimer) { clearTimeout(cleanupTimer); cleanupTimer = null }
     lastRunAt = Date.now()
     const startedAt = Date.now()
     const controller = new AbortController()
@@ -550,6 +598,26 @@ export function apply(ctx, config = {}) {
       }
       state = { ...state, markdownPath }
       await save(state)
+      // 新数据已落盘并可供面板显示；延迟几秒后再清除旧存档，做到无感。
+      if (settings.cleanup?.enabled !== false && good.length) {
+        const delay = Math.max(0, Number(settings.cleanup?.delayMs ?? 6000) || 0)
+        const keep = markdownPath
+        const outDir = settings.output?.dir
+        const outKeep = outDir ? path.join(outDir, path.basename(markdownPath)) : ''
+        const logs = settings.cleanup?.logs !== false
+        const logKeepLines = Number(settings.cleanup?.logKeepLines ?? 200) || 200
+        if (cleanupTimer) clearTimeout(cleanupTimer)
+        cleanupTimer = setTimeout(() => {
+          cleanupTimer = null
+          void purgeOldData(dir, keep, { logs, logKeepLines })
+            .then((r) => {
+              if (r.removed.length || r.logTrimmed) debugLog(`cleanup removed=${r.removed.length} logTrimmed=${r.logTrimmed}`)
+            })
+            .catch(() => {})
+          if (outDir) void purgeOldData(outDir, outKeep, { logs: false }).catch(() => {})
+        }, delay)
+        cleanupTimer.unref?.()
+      }
       lastError = ''
       debugLog(`run end ok=${good.length} model=${JSON.stringify(model)} note=${translateNote.slice(0, 120)}`)
       logger?.info?.(`[x-trends] 完成：${good.length}/${regions.length} 个区域，${Math.round((Date.now() - startedAt) / 1000)}s`)
@@ -626,6 +694,7 @@ export function apply(ctx, config = {}) {
       disposeState()
       disposeRun()
       if (timer) clearInterval(timer)
+      if (cleanupTimer) clearTimeout(cleanupTimer)
     }
   }, 'dsh-x-trends:routes')
 

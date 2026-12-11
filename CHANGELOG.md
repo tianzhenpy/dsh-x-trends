@@ -11,6 +11,7 @@
 - 翻译缓存：复用上一轮已译词条，只补新增，显著降低后续轮次耗时与成本。
 - 侧栏「X 热榜」整页面板：区域筛选、关键词搜索（原文/译名/地区）、分页、统计、展开地区排名、一键跳转 X 搜索。
 - 每日定时抓取（默认 08:30 Asia/Shanghai），抓取中先落盘部分结果，面板每 5 秒轮询。
+- 无感自动清理：每次成功抓取、新数据落盘后延迟数秒清除旧存档，只保留最新一轮（`cleanup` 可配置/关闭），抓取失败不清理。
 - 本机接口 `GET /api/local/x-trends/state`、`POST /api/local/x-trends/run`。
 - Markdown 存档与状态/调试日志落盘到 `~/.dsh/x-trends/`。
 - 离线测试 `test-panel.mjs`、`test-data.mjs`；联网集成测试 `test-host.mjs`。

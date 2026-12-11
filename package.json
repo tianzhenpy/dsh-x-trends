@@ -1,7 +1,7 @@
 {
   "name": "dsh-x-trends",
   "version": "0.1.0",
-  "description": "X（推特）全球各区域热搜榜聚合：免密钥抓取 getdaytrends 完整榜单，跨区去重排序，调用本机 DSH 模型翻译成中文并生成今日主题总结；侧栏「X 热榜」面板支持筛选/搜索/跳转 X，每日定时抓取并存档 Markdown。",
+  "description": "X（推特）全球各区域热搜榜聚合：免密钥抓取 getdaytrends 完整榜单，跨区去重排序，调用本机 DSH 模型翻译成中文并生成今日主题总结；侧栏「X 热榜」面板支持筛选/搜索/跳转 X，每日定时抓取并存档 Markdown，成功抓取后无感自动清理旧数据、只留最新一轮。",
   "type": "module",
   "main": "index.js",
   "icon": "icon.svg",

@@ -13,3 +13,8 @@
         model:
           provider: es
           model: deepseek-v4.1-flash-1017
+        cleanup:
+          enabled: true
+          delayMs: 6000
+          logs: true
+          logKeepLines: 200

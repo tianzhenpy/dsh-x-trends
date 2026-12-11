@@ -80,6 +80,11 @@ DSH 侧栏「插件」→ 插件商店 → 搜索 `dsh-x-trends` → 一键安�
           model: deepseek-v4.1-flash-1017
         output:
           dir: ""             # 留空用 ~/.dsh/x-trends/
+        cleanup:
+          enabled: true       # 每次成功抓取后自动清除旧数据
+          delayMs: 6000       # 新数据显示后延迟多少毫秒再清理（无感）
+          logs: true          # 同时把 debug.log 截断到最近若干行
+          logKeepLines: 200
 ```
 
 | 键 | 默认 | 含义 |
@@ -96,6 +101,10 @@ DSH 侧栏「插件」→ 插件商店 → 搜索 `dsh-x-trends` → 一键安�
 | `schedule.timezone` | `Asia/Shanghai` | 时区 |
 | `model.provider` / `model.model` | 空 | 指定翻译/总结模型；空则自动回落 |
 | `output.dir` | 空 | 产物目录，空则 `~/.dsh/x-trends/` |
+| `cleanup.enabled` | `true` | 每次成功抓取后是否自动清除旧数据 |
+| `cleanup.delayMs` | `6000` | 新数据落盘后延迟多少毫秒再清理（保证面板先显示新数据） |
+| `cleanup.logs` | `true` | 是否同时截断 `debug.log` |
+| `cleanup.logKeepLines` | `200` | 截断后保留的日志行数 |
 
 ## 本机接口
 
@@ -116,6 +125,17 @@ DSH 侧栏「插件」→ 插件商店 → 搜索 `dsh-x-trends` → 一键安�
 - `state.json` —— 最新状态与聚合数据。
 - `debug.log` —— 抓取 / 翻译 / 模型调用调试日志。
 
+## 数据保留与自动清理
+
+默认开启「无感自动清理」：每次**成功**抓取并把新数据落盘后，延迟 `cleanup.delayMs`（默认 6 秒，大于面板 5 秒轮询）再清除旧数据，确保你先看到新榜单、不会闪空。
+
+- 删除 `~/.dsh/x-trends/` 里**除当前这一轮以外**的所有 `x-trends-*.md` 旧存档（设了 `output.dir` 时那边同样清理）。
+- `state.json` 始终只保留最新一轮；当前轮的 `.md` 与 `state.json` **绝不删除**。
+- `cleanup.logs: true` 时把 `debug.log` 截断到最近 `logKeepLines` 行，避免无限增长。
+- 抓取**失败**（没有新数据）时**不清理**，旧数据原样保留，避免越清越空。
+- 新一轮开始时会取消上一轮尚未触发的清理定时器；插件停用时也会清掉定时器。
+- 想保留历史：把 `cleanup.enabled` 设为 `false` 即恢复「按天永久累积」的旧行为。
+
 ## 工作原理
 
 1. **抓取**：按 `regions` 并发请求 getdaytrends 各区域页，解析完整趋势榜（`parseTrends` / `fetchRegion`）。
@@ -125,6 +145,7 @@ DSH 侧栏「插件」→ 插件商店 → 搜索 `dsh-x-trends` → 一键安�
 5. **总结**：基于当日聚合榜生成一句话头条 + 主题 + 值得关注。
 6. **存档**：写 `state.json` 与当日 Markdown，记录耗时与模型。
 7. **定时**：每 30 秒检查一次本地时间，命中 `schedule.time` 当天首次即触发。
+8. **清理**：成功落盘后延迟 `cleanup.delayMs` 清除旧存档（见「数据保留与自动清理」）。
 
 ## 实测成本
 

@@ -57,6 +57,11 @@ model:
   model: deepseek-v4.1-flash-1017
 output:
   dir: ""             # empty = ~/.dsh/x-trends/
+cleanup:
+  enabled: true       # purge old data after each successful run
+  delayMs: 6000       # wait this long after new data is saved (seamless)
+  logs: true          # also trim debug.log
+  logKeepLines: 200
 ```
 
 ## Local API
@@ -77,6 +82,16 @@ Under `~/.dsh/x-trends/` (override with `output.dir` or `DSH_HOME`):
 - `x-trends-YYYY-MM-DD.md` — daily Markdown archive (each topic links to X search).
 - `state.json` — latest state and aggregated data.
 - `debug.log` — fetch / translation / model-call debug log.
+
+## Retention & auto-cleanup
+
+Auto-cleanup is on by default and seamless: after each **successful** run saves new data, it waits `cleanup.delayMs` (default 6s, longer than the panel's 5s poll) before purging old data, so you always see the new list first.
+
+- Deletes every `x-trends-*.md` archive **except the current run's** under `~/.dsh/x-trends/` (and under `output.dir` if set).
+- `state.json` always holds only the latest run; the current `.md` and `state.json` are **never deleted**.
+- With `cleanup.logs: true`, `debug.log` is trimmed to the last `logKeepLines` lines.
+- On a **failed** run (no new data) nothing is purged — old data is preserved.
+- Set `cleanup.enabled: false` to restore the old "accumulate per day forever" behavior.
 
 ## Measured cost
 
