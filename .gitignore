@@ -8,9 +8,6 @@ data/
 state.json
 debug.log
 
-# 离线测试用的大体积网页样本
-fixture-us.html
-
 # 编辑器 / 系统
 .DS_Store
 Thumbs.db
