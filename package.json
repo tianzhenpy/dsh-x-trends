@@ -1,0 +1,69 @@
+{
+  "name": "dsh-x-trends",
+  "version": "0.1.0",
+  "description": "X（推特）全球各区域热搜榜聚合：免密钥抓取 getdaytrends 完整榜单，跨区去重排序，调用本机 DSH 模型翻译成中文并生成今日主题总结；侧栏「X 热榜」面板支持筛选/搜索/跳转 X，每日定时抓取并存档 Markdown。",
+  "type": "module",
+  "main": "index.js",
+  "icon": "icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "icon.svg",
+    "cordis.patch.yml",
+    "locale",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "x",
+    "twitter",
+    "trending",
+    "hot-search",
+    "chinese",
+    "translation",
+    "ai-summary",
+    "sidebar"
+  ],
+  "engines": {
+    "node": ">=22.0.0",
+    "dsh": ">=0.2.1-rc.3 <0.3.0-0 || >=0.2.2-alpha.0 <0.3.0-0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "license": "MIT",
+  "author": "tianzhenpy <1274712947@qq.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tianzhenpy/dsh-x-trends.git"
+  },
+  "bugs": "https://github.com/tianzhenpy/dsh-x-trends/issues",
+  "homepage": "https://github.com/tianzhenpy/dsh-x-trends#readme",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  }
+}

@@ -1,0 +1,15 @@
+# dsh-x-trends profile bundle patch
+# name 是宿主 import() 用的模块标识符，必须与 package.json 的 name 一致。
+- insert:
+    - id: dsh-x-trends
+      name: dsh-x-trends
+      config:
+        regions: all
+        count: 0
+        schedule:
+          enabled: true
+          time: '08:30'
+          timezone: Asia/Shanghai
+        model:
+          provider: es
+          model: deepseek-v4.1-flash-1017

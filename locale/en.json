@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "X Trends",
+    "description": "Aggregate X (Twitter) trending topics across world regions: keyless full-list scraping from getdaytrends, cross-region dedup and ranking, translated into Chinese and summarized by your local DSH model. A sidebar panel lets you filter, search and jump to X; daily scheduled runs archive Markdown.",
+    "detail": "README.en.md"
+  }
+}

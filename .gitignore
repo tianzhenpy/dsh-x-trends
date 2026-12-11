@@ -1,0 +1,17 @@
+# 依赖与构建产物
+node_modules/
+*.tgz
+*.tar.gz
+
+# 本地运行数据（落在 ~/.dsh/x-trends/，不入库）
+data/
+state.json
+debug.log
+
+# 离线测试用的大体积网页样本
+fixture-us.html
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+*.log
