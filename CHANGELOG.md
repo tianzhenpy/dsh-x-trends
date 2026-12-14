@@ -2,6 +2,15 @@
 
 本文件记录 dsh-x-trends 的版本变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.1] - 2026-12-14
+
+### 兼容
+- 放宽 `engines.dsh` 为 `>=0.2.1-rc.3 <0.4.0-0`，支持 DSH 0.3.0-rc.1。
+- 经运行时核对，所依赖表面（`llm.stream`/`listProviders`/`listModels`、`webServer.register`、客户端 `slots.inject/register`）在 0.3.0-rc.1 无变化，无需改代码。
+
+### 说明
+- 仅声明范围调整，无功能变更；已在 0.3.0-rc.1 重载并验证加载与本机接口。
+
 ## [0.1.0] - 2026-12-11
 
 ### 新增
