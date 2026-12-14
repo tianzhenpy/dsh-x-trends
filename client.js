@@ -15,10 +15,20 @@ window.__ModuleLoader__.load({
 .xt-title { font-size:15px; font-weight:600; }
 .xt-meta { color:var(--dsw-alias-text-3); font-size:12px; }
 .xt-spacer { flex:1; }
-.xt-btn, .xt-select, .xt-search { border:1px solid var(--dsw-alias-border-2); background:var(--dsw-alias-bg-2); color:var(--dsw-alias-text-1); border-radius:6px; padding:6px 9px; font:inherit; }
+.xt-btn, .xt-search { border:1px solid var(--dsw-alias-border-2); background:var(--dsw-alias-bg-2); color:var(--dsw-alias-text-1); border-radius:6px; padding:6px 9px; font:inherit; }
 .xt-btn { cursor:pointer; }
 .xt-btn:hover { background:var(--dsw-alias-bg-3); }
 .xt-btn[disabled] { opacity:.55; cursor:default; }
+.xt-drop { position:relative; }
+.xt-drop-btn { display:inline-flex; align-items:center; gap:8px; cursor:pointer; max-width:min(280px,62vw); background:#000; background-color:#000; border:1px solid #3a3a3a; color:#fff; }
+.xt-drop-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.xt-drop-caret { color:#b8b8b8; font-size:11px; }
+.xt-drop-btn:hover { background:#1a1a1a; background-color:#1a1a1a; }
+.xt-drop-backdrop { position:fixed; inset:0; z-index:30; background:transparent; }
+.xt-drop-menu { position:absolute; top:calc(100% + 4px); left:0; z-index:31; min-width:100%; max-width:min(360px,82vw); max-height:min(320px,50vh); overflow:auto; padding:4px; border:1px solid #3a3a3a; border-radius:8px; background:#000; background-color:#000; color:#fff; box-shadow:0 12px 32px rgba(0,0,0,.75); }
+.xt-drop-item { display:block; width:100%; text-align:left; padding:6px 9px; border:0; border-radius:6px; background:transparent; background-color:transparent; color:#fff; font:inherit; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.xt-drop-item:hover { background:#242424; background-color:#242424; }
+.xt-drop-item.is-active { background:#2f2f2f; background-color:#2f2f2f; color:#fff; font-weight:600; }
 .xt-body { flex:1; min-height:0; overflow:auto; padding:14px 16px 28px; }
 .xt-notice { margin-bottom:12px; color:var(--dsw-alias-text-3); font-size:12px; line-height:1.6; }
 .xt-ai { border-left:3px solid var(--dsw-alias-brand-1); padding-left:10px; margin:10px 0 14px; }
@@ -157,6 +167,38 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function RegionSelect({ value, options, onChange }) {
+      const [open, setOpen] = useState(false)
+      const current = options.find((item) => item.value === value) || options[0]
+      return h('div', { className: 'xt-drop' },
+        h('button', {
+          type: 'button',
+          className: 'xt-btn xt-drop-btn',
+          'aria-label': '地区筛选',
+          'aria-haspopup': 'listbox',
+          'aria-expanded': open ? 'true' : 'false',
+          onClick: () => setOpen((previous) => !previous),
+        }, h('span', { className: 'xt-drop-label' }, current ? current.label : '全部地区（聚合）'), h('span', { className: 'xt-drop-caret', 'aria-hidden': 'true' }, '▾')),
+        open ? [
+          h('div', { key: 'backdrop', className: 'xt-drop-backdrop', onClick: () => setOpen(false) }),
+          h('div', {
+            key: 'menu',
+            className: 'xt-drop-menu',
+            role: 'listbox',
+            'aria-label': '地区筛选',
+            onKeyDown: (event) => { if (event.key === 'Escape') setOpen(false) },
+          }, options.map((item) => h('button', {
+            key: item.value,
+            type: 'button',
+            role: 'option',
+            'aria-selected': item.value === value ? 'true' : 'false',
+            className: `xt-drop-item${item.value === value ? ' is-active' : ''}`,
+            onClick: () => { onChange(item.value); setOpen(false) },
+          }, item.label))),
+        ] : null,
+      )
+    }
+
     function PanelView() {
       const { data, error, pending, trigger, reload } = useTrends()
       const state = data?.state
@@ -169,7 +211,7 @@ window.__ModuleLoader__.load({
       const { page, pageCount, items: pageItems } = paginate(stats.items, requestedPage)
       useEffect(() => { if (requestedPage !== page) setPage(page) }, [requestedPage, page])
       const running = Boolean(data?.running)
-      const selectOptions = [h('option', { value: 'all', key: 'all' }, '全部地区（聚合）'), ...regions.map((item) => h('option', { value: getRegionKey(item), key: getRegionKey(item) }, getRegionKey(item) === 'worldwide' ? `${item.name || 'Worldwide'}（全球榜）` : item.name || item.slug))]
+      const selectOptions = [{ value: 'all', label: '全部地区（聚合）' }, ...regions.map((item) => ({ value: getRegionKey(item), label: getRegionKey(item) === 'worldwide' ? `${item.name || 'Worldwide'}（全球榜）` : item.name || item.slug }))]
       return h('div', { className: 'xt-root' },
         h('div', { className: 'xt-head' },
           h('div', { className: 'xt-title' }, 'X 热榜'),
@@ -186,7 +228,7 @@ window.__ModuleLoader__.load({
           state?.errors?.length ? h('div', { className: 'xt-notice xt-err' }, `${state.errors.length} 个地区抓取失败：${state.errors.map((entry) => entry.name).join('、')}`) : null,
           h('div', { className: 'xt-stats' }, h('span', null, `成功区域 ${stats.successRegions}`), h('span', null, `原始条目 ${stats.allRawCount}`), h('span', null, `去重词条 ${stats.allDistinctCount}`)),
           h('div', { className: 'xt-controls' },
-            h('select', { className: 'xt-select', value: filter, onChange: (event) => setFilter(event.target.value), 'aria-label': '地区筛选' }, selectOptions),
+            h(RegionSelect, { value: filter, options: selectOptions, onChange: setFilter }),
             h('input', { className: 'xt-search', type: 'search', value: query, placeholder: '搜索关键词或原文中文地区', onChange: (event) => setQuery(event.target.value), 'aria-label': '搜索关键词和地区' }),
           ),
           !regions.length ? h('div', { className: 'xt-empty' }, running ? '正在抓取地区榜单…' : state ? '当前没有成功区域或趋势条目。' : null) : null,

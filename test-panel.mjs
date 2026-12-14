@@ -72,7 +72,12 @@ hooks = [{ state: { regions: [{ slug: 'japan', name: '日本', items: hundred }]
 let tree = render()
 const rowCount = () => tree.filter((node) => node.props.className === 'xt-row').length
 assert.equal(rowCount(), 50)
-assert.equal(tree.find((node) => node.type === 'select').props.value, 'all')
+const regionField = tree.find((node) => typeof node.type === 'function' && Array.isArray(node.props.options) && node.props.value === 'all')
+assert.ok(regionField, 'panel renders the region selector')
+const regionTree = walk(regionField.type(regionField.props))
+const regionTrigger = regionTree.find((node) => node.props['aria-label'] === '地区筛选')
+assert.equal(regionTrigger.props['aria-expanded'], 'false')
+assert.equal(regionTree.find((node) => node.props.className === 'xt-drop-label').children[0], '全部地区（聚合）')
 assert.equal(tree.find((node) => node.type === 'a').props.href, api.getXSearchUrl('term-0'))
 tree.find((node) => node.props['aria-label'] === '下一页').props.onClick()
 tree = render()
